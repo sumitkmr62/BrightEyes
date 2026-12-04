@@ -19,6 +19,13 @@ def test_ingestion_run_is_created():
     assert run.files == []
 
 
+def test_ingestion_run_cannot_complete_without_file_result():
+    run = IngestionRun()
+
+    with pytest.raises(ValueError):
+        run.complete()
+
+
 def test_ingestion_file_result_validates_count():
     result = IngestionFileResult(
         file_name="sales.csv",

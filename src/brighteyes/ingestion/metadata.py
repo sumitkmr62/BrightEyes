@@ -86,10 +86,15 @@ class IngestionRun:
         if self.status != RunStatus.RUNNING:
             raise RuntimeError("Run has already finished.")
 
+        if not self.files:
+            raise ValueError("Cannot complete an ingestion run without file results.")
+
         has_errors = any(item.status != FileStatus.SUCCESS for item in self.files)
+
         self.status = (
             RunStatus.COMPLETED_WITH_ERRORS if has_errors else RunStatus.SUCCESS
         )
+
         self.completed_at = utc_now()
 
     def fail(self) -> None:
