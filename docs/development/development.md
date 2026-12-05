@@ -1,8 +1,8 @@
 # BrightEyes — Software Development SOP
 
 **Document ID:** BE-SOP-001  
-**Version:** 1.1  
-**Status:** Draft for approval  
+**Version:** 1.1 
+**Status:** Approved  
 **Applies to:** All BrightEyes development activities
 
 ## 1. Purpose
