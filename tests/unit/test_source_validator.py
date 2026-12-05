@@ -5,6 +5,8 @@ import subprocess
 from pathlib import Path
 from textwrap import dedent
 from brighteyes.ingestion.source_validator import (
+    EXPECTED_HEADERS,
+    REQUIRED_FIELDS,
     validate_csv,
     load_reference_ids,
     build_file_configs,
@@ -439,7 +441,13 @@ def test_build_file_config():
 
     configs = build_file_configs(store_ids, employee_ids)
 
-    assert set(configs.keys()) == {"employees", "sales", "stores"}
+    assert set(configs.keys()) == {
+        "employees",
+        "sales",
+        "stores",
+        "attendance",
+        "targets",
+    }
 
     # Employee configuration
     assert configs["employees"]["expected_headers"] == [
@@ -500,6 +508,116 @@ def test_build_file_config():
         "state",
     ]
     assert configs["stores"]["key_field"] == "store_id"
+
+    # Attendance configuration
+    attendance_config = configs["attendance"]
+    assert attendance_config["key_field"] == "attendance_record_id"
+    assert attendance_config["foreign_key_checks"] == {"employee_id": employee_ids}
+    assert attendance_config["date_fields"] == {"attendance_date": "%Y-%m-%d"}
+    assert attendance_config["decimal_fields"] == ["worked_hours"]
+    assert attendance_config["expected_headers"] == EXPECTED_HEADERS["attendance"]
+    assert attendance_config["required_fields"] == REQUIRED_FIELDS["attendance"]
+
+    # Target configuration
+    targets_config = configs["targets"]
+
+    assert targets_config["key_field"] == "target_id"
+    assert targets_config["foreign_key_checks"] == {"employee_id": employee_ids}
+    assert targets_config["date_fields"] == {
+        "period_start": "%Y-%m-%d",
+        "period_end": "%Y-%m-%d",
+    }
+    assert targets_config["decimal_fields"] == ["target_value"]
+    assert targets_config["expected_headers"] == EXPECTED_HEADERS["targets"]
+    assert targets_config["required_fields"] == REQUIRED_FIELDS["targets"]
+
+
+def test_valid_attendance_csv_passes(tmp_path):
+    csv_file = tmp_path / "attendance.csv"
+    csv_file.write_text(
+        "attendance_record_id,employee_id,attendance_date,attendance_status,worked_hours\n"
+        "A001,E001,2026-01-05,Present,8.00\n",
+        encoding="utf-8",
+    )
+    result = validate_csv(
+        path=csv_file,
+        expected_headers=EXPECTED_HEADERS["attendance"],
+        required_fields=REQUIRED_FIELDS["attendance"],
+        key_field="attendance_record_id",
+        foreign_key_checks={"employee_id": {"E001"}},
+        date_fields={"attendance_date": "%Y-%m-%d"},
+        decimal_fields=["worked_hours"],
+    )
+    assert result.is_valid
+    assert result.total_rows == 1
+    assert result.issues == []
+
+
+def test_valid_targets_csv_passes(tmp_path):
+    csv_file = tmp_path / "targets.csv"
+    csv_file.write_text(
+        "target_id,employee_id,metric_code,period_start,period_end,target_value\n"
+        "T001,E001,NET_SALES,2026-01-01,2026-01-31,100000.00\n",
+        encoding="utf-8",
+    )
+    result = validate_csv(
+        path=csv_file,
+        expected_headers=EXPECTED_HEADERS["targets"],
+        required_fields=REQUIRED_FIELDS["targets"],
+        key_field="target_id",
+        foreign_key_checks={"employee_id": {"E001"}},
+        date_fields={"period_start": "%Y-%m-%d", "period_end": "%Y-%m-%d"},
+        decimal_fields=["target_value"],
+    )
+    assert result.is_valid
+    assert result.total_rows == 1
+    assert result.issues == []
+
+
+def test_attendance_unknown_employee_is_rejected(tmp_path):
+    csv_file = tmp_path / "attendance.csv"
+    csv_file.write_text(
+        "attendance_record_id,employee_id,attendance_date,attendance_status,worked_hours\n"
+        "A001,E999,2026-01-05,Present,8.00\n",
+        encoding="utf-8",
+    )
+
+    result = validate_csv(
+        path=csv_file,
+        expected_headers=EXPECTED_HEADERS["attendance"],
+        required_fields=REQUIRED_FIELDS["attendance"],
+        key_field="attendance_record_id",
+        foreign_key_checks={"employee_id": {"E001"}},
+        date_fields={"attendance_date": "%Y-%m-%d"},
+        decimal_fields=["worked_hours"],
+    )
+    assert any(
+        issue.error_code == "FOREIGN_KEY_VIOLATION" and issue.field == "employee_id"
+        for issue in result.issues
+    )
+
+
+def test_attendance_blank_worked_hours_is_allowed(tmp_path):
+    csv_file = tmp_path / "attendance.csv"
+    csv_file.write_text(
+        "attendance_record_id,employee_id,attendance_date,attendance_status,worked_hours\n"
+        "A001,E001,2026-01-05,Present,\n",
+        encoding="utf-8",
+    )
+
+    result = validate_csv(
+        path=csv_file,
+        expected_headers=EXPECTED_HEADERS["attendance"],
+        required_fields=REQUIRED_FIELDS["attendance"],
+        key_field="attendance_record_id",
+        foreign_key_checks={"employee_id": {"E001"}},
+        date_fields={"attendance_date": "%Y-%m-%d"},
+        decimal_fields=["worked_hours"],
+    )
+
+    assert result.is_valid
+    assert result.total_rows == 1
+    assert result.issues == []
 
 
 def test_validate_csv_returns_validation_result(tmp_path):

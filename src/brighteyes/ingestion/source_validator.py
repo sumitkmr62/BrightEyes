@@ -9,6 +9,8 @@ PROJECT_ROOT = Path(__file__).resolve().parents[3]
 EMPLOYEES_PATH = PROJECT_ROOT / "data" / "samples" / "employees.csv"
 STORES_PATH = PROJECT_ROOT / "data" / "samples" / "stores.csv"
 SALES_PATH = PROJECT_ROOT / "data" / "samples" / "sales.csv"
+ATTENDANCE_PATH = PROJECT_ROOT / "data" / "samples" / "attendance.csv"
+TARGETS_PATH = PROJECT_ROOT / "data" / "samples" / "targets.csv"
 
 EXPECTED_HEADERS = {
     "employees": [
@@ -27,6 +29,21 @@ EXPECTED_HEADERS = {
         "transaction_status",
     ],
     "stores": ["store_id", "store_name", "city", "state", "region"],
+    "attendance": [
+        "attendance_record_id",
+        "employee_id",
+        "attendance_date",
+        "attendance_status",
+        "worked_hours",
+    ],
+    "targets": [
+        "target_id",
+        "employee_id",
+        "metric_code",
+        "period_start",
+        "period_end",
+        "target_value",
+    ],
 }
 
 REQUIRED_FIELDS = {
@@ -46,12 +63,28 @@ REQUIRED_FIELDS = {
         "transaction_status",
     ],
     "stores": ["store_id", "store_name", "city", "state"],
+    "attendance": [
+        "attendance_record_id",
+        "employee_id",
+        "attendance_date",
+        "attendance_status",
+    ],
+    "targets": [
+        "target_id",
+        "employee_id",
+        "metric_code",
+        "period_start",
+        "period_end",
+        "target_value",
+    ],
 }
 
 KEY_FIELDS = {
     "employees": "employee_id",
     "sales": "sales_record_id",
     "stores": "store_id",
+    "attendance": "attendance_record_id",
+    "targets": "target_id",
 }
 
 
@@ -125,6 +158,24 @@ def build_file_configs(store_ids: set[str], employee_ids: set[str]) -> dict[str,
             "expected_headers": EXPECTED_HEADERS["stores"],
             "required_fields": REQUIRED_FIELDS["stores"],
             "key_field": KEY_FIELDS["stores"],
+        },
+        "attendance": {
+            "path": ATTENDANCE_PATH,
+            "expected_headers": EXPECTED_HEADERS["attendance"],
+            "required_fields": REQUIRED_FIELDS["attendance"],
+            "key_field": KEY_FIELDS["attendance"],
+            "foreign_key_checks": {"employee_id": employee_ids},
+            "date_fields": {"attendance_date": "%Y-%m-%d"},
+            "decimal_fields": ["worked_hours"],
+        },
+        "targets": {
+            "path": TARGETS_PATH,
+            "expected_headers": EXPECTED_HEADERS["targets"],
+            "required_fields": REQUIRED_FIELDS["targets"],
+            "key_field": KEY_FIELDS["targets"],
+            "foreign_key_checks": {"employee_id": employee_ids},
+            "date_fields": {"period_start": "%Y-%m-%d", "period_end": "%Y-%m-%d"},
+            "decimal_fields": ["target_value"],
         },
     }
 
