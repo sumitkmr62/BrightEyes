@@ -1,6 +1,6 @@
 # BrightEyes — Git Development Workflow
 
-This workflow is aligned with BE-SOP-001, Version 1.1 (Draft for approval). It describes practical Git procedures and does not override the development standard.
+This workflow is aligned with BE-SOP-001, Version 1.1 (Approved). It describes practical Git procedures and does not override the development standard.
 
 ## 1. Branching
 
