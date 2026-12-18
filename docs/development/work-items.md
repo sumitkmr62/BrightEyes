@@ -8,7 +8,7 @@
 | CWI-005B | Attendance and targets source validation | Integrated | PR #2 |
 | CWI-005C | Remove hardcoded source paths | Proposed; not approved | — |
 | CWI-006A | Essential development documentation | Integrated | PR #3 and PR #5 |
-| CWI-007A | Basic CSV source ingestion orchestration | In progress | Current feature branch |
+| CWI-007A | Basic CSV source ingestion orchestration | Completed | PR #6; merge 661db04 |
 
 ## 2. Historical References
 
