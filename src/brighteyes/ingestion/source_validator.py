@@ -112,39 +112,68 @@ class StructuralValidationError(Exception):
     """Raised when a source csv cannot be interpreted reliably."""
 
 
+def load_store_ids(stores_path: Path) -> set[str]:
+    """Load store identifiers from the stores CSV."""
+    with Path(stores_path).open("r", encoding="utf-8-sig", newline="") as file:
+        return {
+            value
+            for row in csv.DictReader(file)
+            if (value := (row.get("store_id") or "").strip())
+        }
+
+
+def load_employee_ids(employees_path: Path) -> set[str]:
+    """Load employee identifiers from employees CSV."""
+    with Path(employees_path).open("r", encoding="utf-8-sig", newline="") as file:
+        return {
+            value
+            for row in csv.DictReader(file)
+            if (value := (row.get("employee_id") or "").strip())
+        }
+
+
 def load_reference_ids(
     stores_path: Path, employees_path: Path
 ) -> tuple[set[str], set[str]]:
-    """Load valid store and employees identifiers for foreign-key checks."""
-    with stores_path.open("r", encoding="utf-8-sig", newline="") as file:
-        store_ids = {
-            (row.get("store_id") or "").strip()
-            for row in csv.DictReader(file)
-            if (row.get("store_id") or "").strip()
-        }
-
-    with employees_path.open("r", encoding="utf-8-sig", newline="") as file:
-        employee_ids = {
-            (row.get("employee_id") or "").strip()
-            for row in csv.DictReader(file)
-            if (row.get("employee_id") or "").strip()
-        }
+    """Load store and employees identifiers."""
+    store_ids = load_store_ids(stores_path)
+    employee_ids = load_employee_ids(employees_path)
 
     return store_ids, employee_ids
 
 
-def build_file_configs(store_ids: set[str], employee_ids: set[str]) -> dict[str, dict]:
+def build_file_configs(
+    store_ids: set[str], employee_ids: set[str], source_dir: Path | None = None
+) -> dict[str, dict]:
     """Build validation settings for each supported CSV."""
+
+    if source_dir is None:
+        source_paths = {
+            "employees": EMPLOYEES_PATH,
+            "sales": SALES_PATH,
+            "stores": STORES_PATH,
+            "attendance": ATTENDANCE_PATH,
+            "targets": TARGETS_PATH,
+        }
+    else:
+        source_dir = Path(source_dir)
+        source_paths = {
+            "employees": source_dir / "employees.csv",
+            "sales": source_dir / "sales.csv",
+            "stores": source_dir / "stores.csv",
+            "attendance": source_dir / "attendance.csv",
+            "targets": source_dir / "targets.csv",
+        }
     return {
         "employees": {
-            "path": EMPLOYEES_PATH,
+            "path": source_paths["employees"],
             "expected_headers": EXPECTED_HEADERS["employees"],
             "required_fields": REQUIRED_FIELDS["employees"],
             "key_field": KEY_FIELDS["employees"],
             "foreign_key_checks": {"store_id": store_ids},
         },
         "sales": {
-            "path": SALES_PATH,
+            "path": source_paths["sales"],
             "expected_headers": EXPECTED_HEADERS["sales"],
             "required_fields": REQUIRED_FIELDS["sales"],
             "key_field": KEY_FIELDS["sales"],
@@ -154,13 +183,13 @@ def build_file_configs(store_ids: set[str], employee_ids: set[str]) -> dict[str,
             "allowed_values": {"transaction_status": {"Completed"}},
         },
         "stores": {
-            "path": STORES_PATH,
+            "path": source_paths["stores"],
             "expected_headers": EXPECTED_HEADERS["stores"],
             "required_fields": REQUIRED_FIELDS["stores"],
             "key_field": KEY_FIELDS["stores"],
         },
         "attendance": {
-            "path": ATTENDANCE_PATH,
+            "path": source_paths["attendance"],
             "expected_headers": EXPECTED_HEADERS["attendance"],
             "required_fields": REQUIRED_FIELDS["attendance"],
             "key_field": KEY_FIELDS["attendance"],
@@ -169,7 +198,7 @@ def build_file_configs(store_ids: set[str], employee_ids: set[str]) -> dict[str,
             "decimal_fields": ["worked_hours"],
         },
         "targets": {
-            "path": TARGETS_PATH,
+            "path": source_paths["targets"],
             "expected_headers": EXPECTED_HEADERS["targets"],
             "required_fields": REQUIRED_FIELDS["targets"],
             "key_field": KEY_FIELDS["targets"],

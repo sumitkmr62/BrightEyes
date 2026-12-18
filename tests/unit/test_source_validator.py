@@ -5,9 +5,16 @@ import subprocess
 from pathlib import Path
 from textwrap import dedent
 from brighteyes.ingestion.source_validator import (
+    EMPLOYEES_PATH,
+    SALES_PATH,
+    STORES_PATH,
+    ATTENDANCE_PATH,
+    TARGETS_PATH,
     EXPECTED_HEADERS,
     REQUIRED_FIELDS,
     validate_csv,
+    load_store_ids,
+    load_employee_ids,
     load_reference_ids,
     build_file_configs,
     StructuralValidationError,
@@ -396,6 +403,32 @@ def test_import_does_not_read_reference_csvs():
     assert result.returncode == 0, result.stderr
 
 
+def test_load_store_ids_independently(tmp_path):
+    stores_file = tmp_path / "stores.csv"
+    stores_file.write_text(
+        "store_id,store_name\n"
+        "ST001,Store One\n"
+        "ST002,Store Two\n"
+        "ST001,Duplicate Store\n"
+        ",Blank Store\n",
+        encoding="utf-8",
+    )
+
+    assert load_store_ids(stores_file) == {"ST001", "ST002"}
+
+
+def test_load_employee_ids_independently(tmp_path):
+    employees_file = tmp_path / "employees.csv"
+    employees_file.write_text(
+        "employee_id,employee_name\n"
+        "E001,Employee One\n"
+        "E002,Employee Two\n"
+        "E001,Duplicate Employee\n"
+        ",Blank Employee"
+    )
+    assert load_employee_ids(employees_file) == {"E001", "E002"}
+
+
 def test_load_reference_ids_passed(tmp_path):
     csv_stores_file = tmp_path / "stores.csv"
     csv_employees_file = tmp_path / "employees.csv"
@@ -433,6 +466,29 @@ def test_load_reference_ids_strip_whitespace(tmp_path):
     store_ids, employees_ids = load_reference_ids(csv_stores_file, csv_employees_file)
     assert store_ids == {"ST001", "ST002"}
     assert employees_ids == {"E001", "E002"}
+
+
+def test_build_file_configs_uses_default_sample_paths():
+    store_ids = {"ST001", "ST002"}
+    employees_ids = {"E001", "E002"}
+
+    configs = build_file_configs(store_ids, employees_ids)
+
+    assert configs["employees"]["path"] == EMPLOYEES_PATH
+    assert configs["sales"]["path"] == SALES_PATH
+    assert configs["stores"]["path"] == STORES_PATH
+    assert configs["attendance"]["path"] == ATTENDANCE_PATH
+    assert configs["targets"]["path"] == TARGETS_PATH
+
+
+def test_build_file_configs_uses_custom_source_directory(tmp_path):
+    store_ids = {"ST001", "ST002"}
+    employees_ids = {"E001", "E002"}
+
+    configs = build_file_configs(store_ids, employees_ids, source_dir=tmp_path)
+
+    for dataset_name in ("employees", "stores", "sales", "attendance", "targets"):
+        assert configs[dataset_name]["path"] == (tmp_path / f"{dataset_name}.csv")
 
 
 def test_build_file_config():

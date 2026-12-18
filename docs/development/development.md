@@ -1,7 +1,7 @@
 # BrightEyes — Software Development SOP
 
 **Document ID:** BE-SOP-001  
-**Version:** 1.1 
+**Version:** 1.1
 **Status:** Approved  
 **Applies to:** All BrightEyes development activities
 
@@ -122,18 +122,23 @@ Current structure:
 
 ```text
 docs/
-├── architecture.md
-├── business-requirements.md
-├── business-rules.md
-├── data-dictionary.md
-├── source-data-contracts.md
+├── work_units/
+│   ├── architecture.md
+│   ├── business-requirements.md
+│   ├── business-rules.md
+│   ├── data-dictionary.md
+│   └── source-data-contracts.md
 └── development/
     ├── development.md
     ├── git_workflow.md
-    └── work-items.md
+    ├── work-items.md
+    └── work_units/
+        └── CWI-007A.md
 ```
 
 Git history and pull requests preserve implementation history. Documentation should capture important business rules, technical decisions and information not readily understood from the code.
+
+The work-item register provides a concise overview of CWI status and evidence. Individual CWI records maintain task-specific acceptance criteria, progress and closure evidence.
 
 Avoid duplication and unnecessary documentation.
 
